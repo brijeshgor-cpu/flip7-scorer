@@ -103,6 +103,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
 .chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .item{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .item b{display:block;font-size:17px}.item small{display:block;font-size:14px;color:var(--dim)}
+.item time{display:block;font-size:15px;font-weight:600;color:var(--acc)}
 #gform{margin:16px 0 8px}#stats{margin:14px 0 24px}#stats th:first-child,#stats td:first-child{text-align:left;padding-left:0}#stats td{padding:10px 8px}
 details{border-top:1px solid var(--line)}#rules{border-bottom:1px solid var(--line);margin-top:12px}
 summary{font-weight:600;min-height:52px;padding:13px 0;cursor:pointer}
@@ -354,6 +355,7 @@ $('gform').onsubmit=ev=>{ev.preventDefault();const name=$('gname').value.trim();
   if(g)Object.assign(g,{name,players});else S.groups.push(g={id:S.nid++,name,players});
   S.group=g.id;$('gname').value='';$('gname').blur();groups();settings();draw()};
 let only=null;
+const when=t=>new Date(t).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
 function past(){
   const g=S.groups.find(g=>g.id===only);if(!g)only=null;
   const a=S.games.filter(x=>!g||x.group===g.id||setOf(x.rows.map(r=>r.name))===setOf(g.players)).sort((x,y)=>y.at-x.at),n=a.length,st={};
@@ -363,7 +365,7 @@ function past(){
   $('hhint').textContent=n?`${n} finished game${n>1?'s':''}`:'No games here yet. A game is added when someone wins.';
   $('stats').hidden=!n;
   $('stats').innerHTML='<tr><th>Player</th><th>Wins</th><th>Played</th><th>Best</th></tr>'+Object.values(st).sort((x,y)=>y.w-x.w||x.p-y.p||y.b-x.b).map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${o.w}</td><td>${o.p}</td><td>${sg(o.b)}</td></tr>`).join('');
-  $('hlist').innerHTML=a.map(x=>`<div class="item"><span><b>${esc(x.rows[0].name)} won</b><small>${x.rows.map(r=>`${esc(r.name)} ${sg(r.t)}`).join(', ')}</small><small>${esc(new Date(x.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}, ${x.game==='v'?'Vengeance':'Original'}, ${x.rounds} round${x.rounds>1?'s':''}</small></span><button data-drop="${x.id}" aria-label="Delete this game">Delete</button></div>`).join('');
+  $('hlist').innerHTML=a.map(x=>`<div class="item"><span><b>${esc(x.rows[0].name)} won</b><time datetime="${new Date(x.at).toISOString()}">${esc(when(x.at))}</time><small>${x.rows.map(r=>`${esc(r.name)} ${sg(r.t)}`).join(', ')}</small><small>${x.game==='v'?'Vengeance':'Original'}, ${x.rounds} round${x.rounds>1?'s':''}</small></span><button data-drop="${x.id}" aria-label="Delete this game">Delete</button></div>`).join('');
 }
 $('hfilter').onclick=ev=>{const o=ev.target.dataset.only;if(o!==undefined){only=o===''?null:+o;past()}};
 $('hlist').onclick=ev=>{const d=ev.target.dataset.drop;if(d)ask('Delete this game?','It also comes off the win totals.','Delete game',()=>{S.games=S.games.filter(g=>g.id!==+d);past();settings();keep()})};

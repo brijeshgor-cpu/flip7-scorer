@@ -94,6 +94,9 @@ dialog h2{font-size:26px;overflow-wrap:anywhere}
 .opt{display:flex;gap:12px;align-items:center;min-height:52px}
 .opt input[type=number]{width:100px}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot);flex:none}
+details{border-top:1px solid var(--line)}#rules{border-bottom:1px solid var(--line);margin-top:12px}
+summary{font-weight:800;min-height:52px;padding:13px 0;cursor:pointer}
+details ol,details ul{margin:0 0 10px;padding-left:22px}details li{margin-bottom:6px}details p{margin:0 0 14px;padding:10px 14px;background:var(--soft);border-radius:12px}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#fff;color:#1c1c1c;font-weight:800;border-radius:14px;padding:12px 18px;z-index:5;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 6px 24px #0006}
 #toast:empty{display:none}
 @media(max-width:600px){dialog.sheet{margin:auto 0 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;padding-bottom:22px}}
@@ -125,6 +128,16 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot);flex:none}
 <form id="add2"><input id="pname2" maxlength="24" autocomplete="off" aria-label="New player name" placeholder="New player"><button>Add player</button></form>
 <label class="opt">Play to <input id="target" type="number" inputmode="numeric" min="1"></label>
 <label class="opt" id="brutalL"><input id="brutal" type="checkbox"><span>Brutal Mode (scores can go below zero)</span></label>
+<div id="rules">
+<details id="rule-c"><summary>Scoring rules: Original</summary>
+<ol><li>Add up your number cards (0 to 12).</li><li>If you have ×2, double that total.</li><li>Add your plus cards (+2 to +10). These are never doubled.</li><li>Add 15 if you flipped seven different numbers.</li></ol>
+<ul><li>Bust scores 0 for the round, even with plus cards.</li><li>The game ends after a round where someone reaches 200. The highest total wins.</li></ul>
+<p>Example: 12 and 5 make 17, ×2 makes 34, and +10 makes 44.</p></details>
+<details id="rule-v"><summary>Scoring rules: Vengeance</summary>
+<ol><li>Add up your number cards (0 to 13).</li><li>If you have ÷2, halve that total and round down.</li><li>Take off your minus cards (−2 to −10). You can’t go below 0.</li><li>Add 15 for a Flip 7. This is never halved.</li></ol>
+<ul><li>The Zero: you score 0 for the round unless you Flip 7. It counts as one of the seven cards.</li><li>Lucky 13: you can hold two 13s. Both score and both count towards a Flip 7. A third 13 busts you.</li><li>Unlucky 7: discard your other number and minus or ÷2 cards, and keep only the 7.</li><li>Bust scores 0 for the round.</li><li>The game ends after a round where someone reaches 200. The highest total wins.</li></ul>
+<p>Example: 12, 9 and 4 make 25, ÷2 makes 12, and −4 makes 8.</p>
+<ul><li>Brutal Mode: rounds can go below 0, busted players can be given minus cards, and a Flip 7 can take 15 from another player instead of scoring it.</li></ul></details></div>
 <div class="acts"><button class="go" id="sx">Done</button><button id="fresh">New game</button></div></dialog>
 <dialog id="ask" aria-labelledby="at"><h2 id="at"></h2><p id="ab"></p><div class="acts"><button class="go" id="ay"></button><button id="ax"></button><button id="an">Cancel</button></div></dialog>
 <div id="toast" role="status"></div>
@@ -273,7 +286,7 @@ function settings(){
   $('plist').innerHTML=S.players.map(p=>`<div class="pl"><input id="p${p.id}" data-n="${p.id}" maxlength="24" autocomplete="off" value="${esc(p.name)}" aria-label="Name of ${esc(p.name)}"><button data-z="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`).join('');
   $('target').value=S.target;$('brutal').checked=S.brutal;$('brutalL').hidden=S.game!=='v';$('fresh').hidden=!S.players.length;
 }
-$('setup').onclick=()=>{settings();$('set').showModal()};
+$('setup').onclick=()=>{settings();$('rule-c').open=$('rule-v').open=false;$('set').showModal()};
 $('sx').onclick=()=>$('set').close();
 $('set').addEventListener('close',draw);
 $('plist').addEventListener('input',ev=>{const n=ev.target.value.trim(),p=S.players.find(p=>p.id===+ev.target.dataset.n);if(n&&p){p.name=n;draw()}});

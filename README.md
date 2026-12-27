@@ -2,8 +2,8 @@
 
 A one-page score keeper for Flip 7 and Flip 7: With a Vengeance. Open `index.html` in a browser; there is nothing to install.
 
-- Add players, then tap the cards each one holds. Scores and positions update at once.
-- The next round opens when everyone has a score.
+- Add players, then tap any player to add the cards they hold. Scores and positions update at once.
+- Save the round to open the next one. Anyone without a score busts.
 - Tap any score in the round table to change it, or a round number to delete it.
 - Settings has names, the target score and Brutal Mode (Vengeance only).
 

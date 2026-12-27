@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Flip 7 scorer</title>
-<meta name="claude:search" content="A score keeper for the card game Flip 7 and its sequel With a Vengeance. Tap a player on the live leaderboard, then tap the cards they hold; totals update at once and the next round opens by itself. Teal in the original game, crimson in Vengeance. Also a scoreboard, score sheet or score tracker.">
+<meta name="claude:search" content="A score keeper for the card game Flip 7 and its sequel With a Vengeance. Tap a player on the live leaderboard, then tap the cards they hold; totals update at once, and saving the round busts anyone without a score. Teal in the original game, crimson in Vengeance. Also a scoreboard, score sheet or score tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b7480">
 <meta name="apple-mobile-web-app-title" content="Flip 7">
@@ -76,9 +76,6 @@ dialog{border:0;border-radius:22px;background:var(--panel);color:var(--ink);widt
 dialog::backdrop{background:#0008}
 dialog h2{font-size:26px;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-#seats{display:flex;gap:6px;overflow-x:auto;margin:0 -18px 14px;padding:4px 18px}
-#seats button{flex:none;padding:6px 14px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:99px}
-#seats [aria-current=true]{background:var(--ink);color:var(--panel)}
 .now{display:flex;align-items:center;gap:12px}
 .now h2{flex:1}
 #sum{font-size:60px;outline:0}#sum.off{color:var(--dim)}
@@ -118,12 +115,11 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot);flex:none}
 <p class="hint">Running totals, with each round’s score below. The leader after each round is highlighted. Tap a score to change it, or a round number to delete it.</p>
 <div class="scroll"><table id="tbl"></table></div></div></main>
 <dialog id="pick" class="sheet" aria-labelledby="pt">
-<div id="seats"></div>
 <div class="now"><h2 id="pt"></h2><div class="num" id="sum" tabindex="-1" aria-live="polite"></div></div>
 <p id="why"></p>
 <div id="cardbox"><div class="cards" id="nums"></div><div class="cards mods" id="mods"></div>
 <div id="hitbox"><b>Use the Flip 7 bonus to</b><div id="hits"></div></div></div>
-<div class="foot"><button id="bust">Bust</button><button id="clear">Clear</button><button class="go" id="next"></button></div></dialog>
+<div class="foot"><button id="bust">Bust</button><button id="clear">Clear</button><button class="go" id="next">Done</button></div></dialog>
 <dialog id="set" class="sheet" aria-labelledby="st"><h2 id="st">Settings</h2><p class="hint">Changes apply straight away.</p>
 <div id="plist"></div>
 <form id="add2"><input id="pname2" maxlength="24" autocomplete="off" aria-label="New player name" placeholder="New player"><button>Add player</button></form>
@@ -181,13 +177,14 @@ const waiting=()=>S.players.filter(p=>!has(S.draft[p.id]));
 const isOver=()=>{if(!S.rounds.length||!S.players.length)return false;const{max,L}=top(totals(S.rounds.length));return max>=S.target&&L.length===1};
 function say(m){$('toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',3500)}
 
-// Once everyone has a score the round is filed and the next one opens.
-function settle(){
-  if(!S.players.length||waiting().length||isOver())return;
-  const was=S.rounds.length?top(totals(S.rounds.length)).L:[];
+// Saving files the round and opens the next one. Anyone without a score is bust.
+function save(){
+  const out=waiting(),was=S.rounds.length?top(totals(S.rounds.length)).L:[];
+  for(const p of out)S.draft[p.id]={...none(),bust:true};
   S.rounds.push({s:scores(S.draft,S.brutal),e:S.draft,b:S.brutal});S.draft={};
   const{L}=top(totals(S.rounds.length));
-  if(!isOver())say(`Round ${S.rounds.length} counted. `+(L.length>1?'It’s a tie at the top.':was.includes(L[0])&&was.length===1?`${L[0].name} stays in front.`:`${L[0].name} takes the lead.`));
+  say(`Round ${S.rounds.length} saved. `+(out.length?`${list(out.map(p=>p.name))} bust.`:isOver()?'':L.length>1?'It’s a tie at the top.':was.includes(L[0])&&was.length===1?`${L[0].name} stays in front.`:`${L[0].name} takes the lead.`));
+  draw();scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});
 }
 function draw(){
   document.documentElement.dataset.game=S.game;
@@ -200,11 +197,11 @@ function draw(){
   $('add').hidden=begun;$('dock').hidden=!np;$('hist').hidden=!nr;
   const second=Math.max(...S.players.filter(p=>!L.includes(p)).map(p=>t[p.id])),gap=L.length===1&&np>1?`${max-second} ahead`:'';
   $('lead').textContent=!np?'Who’s playing?':!begun?'Ready to play':over?`${L[0].name} wins with ${max}`:L.length>1?(L.length>3?`${L.length} players`:list(L.map(p=>p.name)))+` tied on ${sg(max)}`:`${L[0].name} leads on ${sg(max)}`;
-  $('sub').textContent=!np?'Add everyone’s name to start.':!begun?`First to ${S.target} ends the game. Highest total wins.`:
+  $('sub').textContent=!np?'Add everyone’s name to start.':!begun?`Tap a player to add their cards. First to ${S.target} ends the game.`:
     over?`After ${nr} round${nr>1?'s':''}${gap?', '+gap:''}.`:
-    done?`Round ${nr+1}: ${done} of ${np} scored${gap?', '+gap:''}.`:
+    done?`Round ${nr+1}: ${done} of ${np} scored. ${done<np?'Save the round and the rest bust.':'Ready to save.'}`:
     max>=S.target?'Tied at the finish. Play another round to settle it.':`${gap?gap+', ':''}${S.target-max} to go.`;
-  $('score').textContent=over?'Play again, same players':done?`Continue round ${nr+1}`:`Score round ${nr+1}`;
+  $('score').textContent=over?'Play again, same players':`Save round ${nr+1}`;
   const old={};document.querySelectorAll('#race li').forEach(l=>old[l.dataset.id]=l.offsetTop);
   const foc=document.activeElement?.dataset?.p;
   $('race').innerHTML=[...S.players].sort((a,b)=>t[b.id]-t[a.id]).map(p=>{
@@ -219,10 +216,8 @@ function draw(){
 }
 
 /* Score sheet */
-const nextUp=()=>{if(at!==null)return null;const i=S.players.findIndex(p=>p.id===pid);return[...S.players.slice(i+1),...S.players.slice(0,i)].find(p=>!has(S.draft[p.id]))};
 function sheet(){
-  const e=D()[pid]??none(),v=S.game==='v',b=brutalNow(),full=e.cards.length>=7,p=S.players.find(p=>p.id===pid),r=calc(e,b),h=has(e),n=nextUp();
-  $('seats').innerHTML=S.players.map(q=>{const x=D()[q.id];return`<button data-g="${q.id}" aria-current="${q.id===pid}">${esc(q.name)}${has(x)?' '+(x.bust&&!x.mods.length?'bust':sg(calc(x,b).n)):''}</button>`}).join('');
+  const e=D()[pid]??none(),v=S.game==='v',b=brutalNow(),full=e.cards.length>=7,p=S.players.find(p=>p.id===pid),r=calc(e,b),h=has(e);
   $('pt').textContent=at===null?p.name:`${p.name}, round ${at+1}`;
   $('sum').textContent=h?sg(r.n):'0';$('sum').className='num'+(h?'':' off');
   const by=S.players.filter(q=>D()[q.id]?.hit===pid&&D()[q.id].cards.length>=7);
@@ -232,23 +227,20 @@ function sheet(){
   $('hitbox').hidden=!(v&&b&&full&&S.players.length>1);
   $('hits').innerHTML=[{id:null,name:''},...S.players.filter(p=>p.id!==pid)].map(o=>`<button data-h="${o.id??''}" aria-pressed="${e.hit===o.id}">${o.id?'Take 15 from '+esc(o.name):'Score 15'}</button>`).join('');
   $('bust').setAttribute('aria-pressed',e.bust);$('clear').disabled=!h;
-  $('next').textContent=n?(h?'Next: ':'Skip to ')+n.name:at===null&&!waiting().length?`Finish round ${S.rounds.length+1}`:'Done';
 }
-function open(id,r=null){at=r;pid=id;sheet();if(!$('pick').open)$('pick').showModal();$('sum').focus({preventScroll:true});$('seats').querySelector('[aria-current=true]').scrollIntoView({block:'nearest',inline:'center'})}
+function open(id,r=null){at=r;pid=id;sheet();if(!$('pick').open)$('pick').showModal();$('sum').focus({preventScroll:true})}
 function changed(){if(at!==null){const r=S.rounds[at];r.b=brutalNow();r.s=scores(r.e,r.b)}sheet();draw()}
-function go(){const n=nextUp();n?open(n.id):shut()}
 function shut(){if(!$('pick').open)return;$('pick').close();closed()}
-function closed(){if(pid===null)return;const past=at!==null;at=null;pid=null;if(!past)settle();draw();if(!past)scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})}
+function closed(){if(pid===null)return;const past=at!==null,id=pid;at=null;pid=null;draw();if(!past)document.querySelector(`[data-p="${id}"]`)?.focus({preventScroll:true})}
 $('pick').addEventListener('close',closed);
 $('pick').addEventListener('click',ev=>{
   if(ev.target===$('pick')){const r=$('pick').getBoundingClientRect();if(ev.clientY<r.top||ev.clientX<r.left||ev.clientX>r.right||ev.clientY>r.bottom)shut();return}
   const b=ev.target.closest('button');if(!b)return;const q=b.dataset,e=D()[pid]??=none();
-  if(b.id==='next'){go();return}
-  if(q.g){open(+q.g,at);return}
+  if(b.id==='next'){shut();return}
   if(b.id==='bust'){
     const was=e.bust,hard=S.game==='v'&&brutalNow();
     D()[pid]={...none(),bust:!was,mods:hard&&!was?e.mods:[]};changed();
-    if(!was&&!hard&&at===null)go();
+    if(!was&&!hard&&at===null)shut();
     return}
   if(b.id==='clear'){D()[pid]=none();changed()}
   else if(q.k){
@@ -259,13 +251,14 @@ $('pick').addEventListener('click',ev=>{
     const m=/^[x/]/.test(q.m)?q.m:+q.m;e.typed=null;
     e.mods=e.mods.includes(m)?e.mods.filter(x=>x!==m):[...e.mods,m];changed();
   }else if('h'in q){e.hit=+q.h||null;changed()}
-  // The buttons were redrawn: keyboard users stay where they were, everyone else can press Enter for the next player.
+  // The buttons were redrawn: keyboard users stay where they were, everyone else can press Enter when done.
   const a=['k','m','h'].find(x=>x in q);
   if(ev.detail||!a)$('sum').focus({preventScroll:true});else if(a)$('pick').querySelector(`[data-${a}="${q[a]}"]`)?.focus();
 });
-$('pick').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&document.activeElement===$('sum')){ev.preventDefault();go()}});
+$('pick').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&document.activeElement===$('sum')){ev.preventDefault();shut()}});
 $('race').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(b)open(+b.dataset.p)});
-$('score').onclick=()=>isOver()?restart():open((waiting()[0]??S.players[0]).id);
+$('score').onclick=()=>isOver()?restart():waiting().length===S.players.length?
+  ask('Save with no scores?','Nobody has a score yet, so everyone will bust.','Everyone bust',save):save();
 $('tbl').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.x){const i=+b.dataset.x;ask(`Delete round ${i+1}?`,'Everyone’s score for that round goes.','Delete round',()=>{S.rounds.splice(i,1);draw()})}
   else open(+b.dataset.q,+b.dataset.r)});
@@ -282,7 +275,7 @@ function settings(){
 }
 $('setup').onclick=()=>{settings();$('set').showModal()};
 $('sx').onclick=()=>$('set').close();
-$('set').addEventListener('close',()=>{settle();draw()});
+$('set').addEventListener('close',draw);
 $('plist').addEventListener('input',ev=>{const n=ev.target.value.trim(),p=S.players.find(p=>p.id===+ev.target.dataset.n);if(n&&p){p.name=n;draw()}});
 $('plist').addEventListener('click',ev=>{const z=ev.target.dataset.z;if(!z)return;const p=S.players.find(p=>p.id===+z);
   const cutp=()=>{S.players=S.players.filter(x=>x!==p);
@@ -301,7 +294,7 @@ $('fresh').onclick=()=>ask('Start a new game?','This clears the current scores.'
 $('an').onclick=()=>$('ask').close();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
-const start=d=>{load(d);settle();$('toast').textContent='';draw()};
+const start=d=>{load(d);$('toast').textContent='';draw()};
 start();if(hot?.ready)hot.ready(start);else if(hot?.data)start(hot.data);
 }
 </script></body></html>

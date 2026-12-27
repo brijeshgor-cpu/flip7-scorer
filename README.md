@@ -7,4 +7,8 @@ A one-page score keeper for Flip 7 and Flip 7: With a Vengeance. Open `index.htm
 - Tap any score in the round table to change it, or a round number to delete it.
 - Settings has names, the target score and Brutal Mode (Vengeance only).
 
+It works offline after the first visit with a connection. A new version shows up the second time you open the app online.
+
 Scores are kept in the browser you use, not on a server. This is a fan-made tool, not an official product.
+
+Fonts: Titan One and Figtree, both under the [SIL Open Font License 1.1](https://openfontlicense.org).

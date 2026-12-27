@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the device so it opens without a connection.
 // The saved copy opens first; a newer one is fetched behind it for the next visit.
 // If you add or rename a file, update FILES and raise the number in CACHE.
-const PREFIX = 'flip7-scorer-', CACHE = PREFIX + '1';
+const PREFIX = 'flip7-scorer-', CACHE = PREFIX + '2';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -11,8 +11,6 @@ const FILES = [
   'icon-512.png',
   'fonts/figtree-latin-ext.woff2',
   'fonts/figtree-latin.woff2',
-  'fonts/titan-one-latin-ext.woff2',
-  'fonts/titan-one-latin.woff2',
 ];
 
 self.addEventListener('install', event => {

@@ -113,7 +113,8 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
 .item{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .item b{display:block;font-size:17px}.item small{display:block;font-size:14px;color:var(--dim)}
 .item time{display:block;font-size:15px;font-weight:600;color:var(--acc)}
-#gform{margin:16px 0 8px}#stats{margin:14px 0 24px}#stats th:first-child,#stats td:first-child{text-align:left;padding-left:0}#stats td{padding:10px 8px}
+#gform{margin:16px 0 8px}#stats{margin:14px 0 24px}#stats th:first-child,#stats td:first-child{text-align:left;padding-left:0}#stats th{white-space:nowrap;padding-inline:4px}#stats td{padding:3px 4px;border:0;font-size:15px;color:var(--dim)}
+#stats .tt td{padding-top:12px;border-top:1px solid var(--line);font-size:17px;font-weight:700;color:var(--ink)}#stats tr:last-child td{padding-bottom:12px}#stats tr:first-child th{border:0}#stats td:first-child{overflow-wrap:anywhere}
 details{border-top:1px solid var(--line)}#rules{border-bottom:1px solid var(--line);margin-top:12px}
 summary{font-weight:600;min-height:52px;padding:13px 0;cursor:pointer}
 details ol,details ul{margin:0 0 10px;padding-left:22px}details li{margin-bottom:6px}details p{margin:0 0 14px;padding:10px 14px;background:var(--soft);border-radius:12px}
@@ -373,16 +374,19 @@ $('gform').onsubmit=ev=>{ev.preventDefault();const name=$('gname').value.trim();
   if(g)Object.assign(g,{name,players});else S.groups.push(g={id:S.nid++,name,players});
   S.group=g.id;$('gname').value='';$('gname').blur();groups();settings();draw()};
 let only=null;
+const zero=()=>({w:0,p:0,b:-Infinity});
 const when=t=>new Date(t).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
 function past(){
   const g=S.groups.find(g=>g.id===only);if(!g)only=null;
   const a=S.games.filter(x=>!g||x.group===g.id||setOf(x.rows.map(r=>r.name))===setOf(g.players)).sort((x,y)=>y.at-x.at),n=a.length,st={};
   $('hfilter').hidden=!S.groups.length;
   $('hfilter').innerHTML=[{id:'',name:'All games'},...S.groups].map(x=>`<button data-only="${x.id}" aria-pressed="${(only??'')===x.id}">${esc(x.name)}</button>`).join('');
-  for(const x of a)x.rows.forEach((r,i)=>{const o=st[low(r.name)]??={name:r.name,w:0,p:0,b:-Infinity};o.p++;if(!i)o.w++;o.b=Math.max(o.b,r.t)});
+  for(const x of a)x.rows.forEach((r,i)=>{const o=st[low(r.name)]??={name:r.name,all:zero(),c:zero(),v:zero()};for(const k of[o.all,o[x.game]]){k.p++;if(!i)k.w++;k.b=Math.max(k.b,r.t)}});
   $('hhint').textContent=n?`${n} finished game${n>1?'s':''}`:'No games here yet. A game is added when someone wins.';
   $('stats').hidden=!n;
-  $('stats').innerHTML='<tr><th>Player</th><th>Wins</th><th>Played</th><th>Best</th></tr>'+Object.values(st).sort((x,y)=>y.w-x.w||x.p-y.p||y.b-x.b).map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${o.w}</td><td>${o.p}</td><td>${sg(o.b)}</td></tr>`).join('');
+  const cells=k=>`<td>${k.w}</td><td>${k.p}</td><td>${Math.round(k.w/k.p*100)}%</td><td>${sg(k.b)}</td>`;
+  $('stats').innerHTML='<tr><th>Player</th><th>Wins</th><th>Played</th><th>Win rate</th><th>Best</th></tr>'+Object.values(st).sort((x,y)=>y.all.w-x.all.w||x.all.p-y.all.p||y.all.b-x.all.b).map(o=>
+    `<tr class="tt"><td>${esc(o.name)}</td>${cells(o.all)}</tr>`+[['c','Original'],['v','Vengeance']].filter(([k])=>o[k].p).map(([k,l])=>`<tr><td>${l}</td>${cells(o[k])}</tr>`).join('')).join('');
   $('hlist').innerHTML=a.map(x=>`<div class="item"><span><b>${esc(x.rows[0].name)} won</b><time datetime="${new Date(x.at).toISOString()}">${esc(when(x.at))}</time><small>${x.rows.map(r=>`${esc(r.name)} ${sg(r.t)}`).join(', ')}</small><small>${x.game==='v'?'Vengeance':'Original'}, ${x.rounds} round${x.rounds>1?'s':''}</small></span><button data-drop="${x.id}" aria-label="Delete this game">Delete</button></div>`).join('');
 }
 $('hfilter').onclick=ev=>{const o=ev.target.dataset.only;if(o!==undefined){only=o===''?null:+o;past()}};
